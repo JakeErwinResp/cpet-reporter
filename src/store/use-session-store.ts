@@ -4,6 +4,7 @@ import type {
   AveragingSettings,
   ColumnMapping,
   CpetRow,
+  Demographics,
   FileMeta,
   SessionState,
   SlopeResult,
@@ -11,9 +12,10 @@ import type {
   ThresholdId,
   ThresholdResult,
 } from "@/types/cpet";
+import { EMPTY_DEMOGRAPHICS } from "@/types/cpet";
 
 interface SessionActions {
-  setDemographics: (demographics: SessionState["demographics"]) => void;
+  setDemographics: (demographics: Demographics) => void;
   setFileMeta: (fileMeta: FileMeta | null) => void;
   setColumnMapping: (columnMapping: ColumnMapping) => void;
   setStageMapping: (stageMapping: StageMapping) => void;
@@ -31,7 +33,7 @@ export type SessionStore = SessionState & SessionActions;
 
 const initialState: SessionState = {
   version: 1,
-  demographics: {},
+  demographics: EMPTY_DEMOGRAPHICS,
   fileMeta: null,
   columnMapping: {},
   stageMapping: {},

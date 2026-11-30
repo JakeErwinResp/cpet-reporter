@@ -1,3 +1,29 @@
+export type Sex = "male" | "female";
+
+export interface Demographics {
+  age: number | null;
+  sex: Sex | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  fev1: number | null;
+  fvc: number | null;
+  currentSmoker: boolean;
+  betaBlockers: boolean;
+  deconditioned: boolean;
+}
+
+export const EMPTY_DEMOGRAPHICS: Demographics = {
+  age: null,
+  sex: null,
+  heightCm: null,
+  weightKg: null,
+  fev1: null,
+  fvc: null,
+  currentSmoker: false,
+  betaBlockers: false,
+  deconditioned: false,
+};
+
 export interface CpetRow {
   time: number;
   stage: number | null;
@@ -56,7 +82,7 @@ export interface ReportState {
 
 export interface SessionState {
   version: 1;
-  demographics: Record<string, string | number>;
+  demographics: Demographics;
   fileMeta: FileMeta | null;
   columnMapping: ColumnMapping;
   stageMapping: StageMapping;
