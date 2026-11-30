@@ -524,7 +524,7 @@ export function buildReferenceTable(d: Demographics): ReferenceRow[] {
     { key: "vo2-w-slope", label: "VO2-W slope", group: null, predicted: q("vo2WrSlope", 0.5), lln: q("vo2WrSlope", 0.05), uln: q("vo2WrSlope", 0.95) },
     { key: "peak-vo2-mlkg", label: "Peak VO2 (ml/kg/min)", group: "Aerobic Performance", predicted: peakVo2Pred !== null ? peakVo2Pred / W : null, lln: peakVo2Lln !== null ? peakVo2Lln / W : null, uln: null },
     { key: "peak-vo2-l", label: "Peak VO2 (L/min)", group: "Aerobic Performance", predicted: peakVo2Pred !== null ? peakVo2Pred / 1000 : null, lln: peakVo2Lln !== null ? peakVo2Lln / 1000 : null, uln: null },
-    { key: "vo2-vt1", label: "VO2 at VT1 (L/min)", group: "Aerobic Performance", predicted: null, lln: null, uln: null },
+    { key: "vo2-vt1", label: "VO2 at VT1 (L/min)", group: "Aerobic Performance", predicted: q("vo2At", 0.5) !== null ? q("vo2At", 0.5)! / 1000 : null, lln: q("vo2At", 0.05) !== null ? q("vo2At", 0.05)! / 1000 : null, uln: null },
     { key: "ve-max", label: fmtLabel("VE max", "l/min"), group: "Respiratory", predicted: q("peakVe", 0.5), lln: q("peakVe", 0.05), uln: null },
     { key: "ve-vco2-slope", label: "VE-VCO2 slope", group: "Respiratory", predicted: q("veVco2Slope", 0.5), lln: null, uln: q("veVco2Slope", 0.95) },
   ];

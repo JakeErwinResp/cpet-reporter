@@ -9,7 +9,6 @@ export interface Demographics {
   fvc: number | null;
   currentSmoker: boolean;
   betaBlockers: boolean;
-  deconditioned: boolean;
 }
 
 export const EMPTY_DEMOGRAPHICS: Demographics = {
@@ -21,7 +20,6 @@ export const EMPTY_DEMOGRAPHICS: Demographics = {
   fvc: null,
   currentSmoker: false,
   betaBlockers: false,
-  deconditioned: false,
 };
 
 export interface CpetRow {

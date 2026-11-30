@@ -28,7 +28,6 @@ export function DemographicsForm() {
   const [fvc, setFvc] = useState(demographics.fvc?.toString() ?? "");
   const [currentSmoker, setCurrentSmoker] = useState(demographics.currentSmoker);
   const [betaBlockers, setBetaBlockers] = useState(demographics.betaBlockers);
-  const [deconditioned, setDeconditioned] = useState(demographics.deconditioned);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -42,7 +41,6 @@ export function DemographicsForm() {
       fvc: parseNumber(fvc),
       currentSmoker,
       betaBlockers,
-      deconditioned,
     };
     if (!d.age || !d.sex || !d.heightCm || !d.weightKg) {
       setError("Age, sex, height and weight are required to calculate reference values.");
@@ -101,10 +99,6 @@ export function DemographicsForm() {
           <div className="flex items-center gap-2 pt-6">
             <Checkbox id="beta-blockers" checked={betaBlockers} onCheckedChange={(c) => setBetaBlockers(c === true)} />
             <Label htmlFor="beta-blockers">Beta blockers</Label>
-          </div>
-          <div className="flex items-center gap-2 pt-6 sm:col-span-2">
-            <Checkbox id="deconditioned" checked={deconditioned} onCheckedChange={(c) => setDeconditioned(c === true)} />
-            <Label htmlFor="deconditioned">Deconditioned (suggested protocol 20% lower)</Label>
           </div>
           {error && <p className="text-sm text-destructive sm:col-span-2">{error}</p>}
           <div className="sm:col-span-2">

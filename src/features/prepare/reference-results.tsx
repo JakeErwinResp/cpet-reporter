@@ -51,7 +51,6 @@ export function ReferenceResults() {
           <CardTitle>Suggested testing protocol</CardTitle>
           <CardDescription>
             Ramp work rate = predicted peak load ÷ 10, rounded to the nearest 5 W.
-            {demographics.deconditioned && " Deconditioned: 20% lower."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-6 text-sm">
@@ -66,15 +65,10 @@ export function ReferenceResults() {
             <div className="text-lg font-semibold">
               {protocol.standardWPerMin !== null ? `${protocol.standardWPerMin} W/min` : "—"}
             </div>
-          </div>
-          {demographics.deconditioned && (
-            <div>
-              <div className="text-muted-foreground">Deconditioned ramp (−20%)</div>
-              <div className="text-lg font-semibold">
-                {protocol.deconditionedWPerMin !== null ? `${protocol.deconditionedWPerMin} W/min` : "—"}
-              </div>
+            <div className="text-xs text-muted-foreground">
+              Deconditioned (−20%): {protocol.deconditionedWPerMin !== null ? `${protocol.deconditionedWPerMin} W/min` : "—"}
             </div>
-          )}
+          </div>
         </CardContent>
       </Card>
 
@@ -82,8 +76,8 @@ export function ReferenceResults() {
         <CardHeader>
           <CardTitle>Reference values (SHIP)</CardTitle>
           <CardDescription>
-            Predicted = 50th percentile, LLN = 5th, ULN = 95th. VO2 at VT1 is
-            filled in after analysis.
+            Predicted = 50th percentile, LLN = 5th, ULN = 95th. VO2 at VT1 uses
+            the SHIP VO2 @ AT prediction.
           </CardDescription>
         </CardHeader>
         <CardContent>
