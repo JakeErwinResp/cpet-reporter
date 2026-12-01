@@ -82,7 +82,10 @@ export interface SessionState {
   version: 1;
   demographics: Demographics;
   fileMeta: FileMeta | null;
+  rawHeaders: string[];
+  rawRows: Record<string, unknown>[];
   columnMapping: ColumnMapping;
+  stageColumn: string | null;
   stageMapping: StageMapping;
   averaging: AveragingSettings;
   rows: CpetRow[];
