@@ -325,8 +325,11 @@ function ScatterChartInner(
             strokeWidth={1.5}
           />
         ))}
-        {lines.map((l, i) => (
-          <g key={i}>
+        {lines.map((l, i) => {
+          const midX = (xScale(l.x1) + xScale(l.x2)) / 2;
+          const midY = (yScale(l.y1) + yScale(l.y2)) / 2;
+          return (
+          <g key={i} className="group/line">
             <line
               x1={xScale(l.x1)}
               y1={yScale(l.y1)}
@@ -334,7 +337,34 @@ function ScatterChartInner(
               y2={yScale(l.y2)}
               stroke={lineColor}
               strokeWidth={2}
+              pointerEvents="none"
             />
+            <line
+              x1={xScale(l.x1)}
+              y1={yScale(l.y1)}
+              x2={xScale(l.x2)}
+              y2={yScale(l.y2)}
+              stroke="transparent"
+              strokeWidth={14}
+              pointerEvents="stroke"
+              style={{ cursor: "ns-resize" }}
+            />
+            <g
+              className="opacity-0 transition-opacity group-hover/line:opacity-100"
+              pointerEvents="none"
+            >
+              <circle cx={midX} cy={midY} r={10} fill="var(--background)" stroke={lineColor} />
+              <text
+                x={midX}
+                y={midY}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={12}
+                fill={lineColor}
+              >
+                ↔
+              </text>
+            </g>
             {([0, 1] as const).map((end) => {
               const ex = end === 0 ? l.x1 : l.x2;
               const ey = end === 0 ? l.y1 : l.y2;
@@ -358,19 +388,60 @@ function ScatterChartInner(
               );
             })}
           </g>
-        ))}
+          );
+        })}
         {breakpointX !== null && breakpointX !== undefined && (
-          <line
-            x1={xScale(breakpointX)}
-            x2={xScale(breakpointX)}
-            y1={0}
-            y2={innerH}
-            stroke="#7c3aed"
-            strokeWidth={2}
-            strokeDasharray="6 4"
-            style={{ cursor: "ew-resize" }}
-            pointerEvents="none"
-          />
+          <g className="group/bp">
+            <line
+              x1={xScale(breakpointX)}
+              x2={xScale(breakpointX)}
+              y1={0}
+              y2={innerH}
+              stroke="#7c3aed"
+              strokeWidth={2}
+              strokeDasharray="6 4"
+              pointerEvents="none"
+            />
+            <rect
+              x={xScale(breakpointX) - 6}
+              y={0}
+              width={12}
+              height={innerH}
+              fill="transparent"
+              role="slider"
+              tabIndex={0}
+              aria-label="Drag to adjust breakpoint"
+              aria-valuemin={xDomain[0]}
+              aria-valuemax={xDomain[1]}
+              aria-valuenow={breakpointX}
+              style={{ cursor: "ew-resize" }}
+              onKeyDown={(e) => {
+                const step = (xDomain[1] - xDomain[0]) / 200;
+                if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                  e.preventDefault();
+                  const next = breakpointX + (e.key === "ArrowRight" ? step : -step);
+                  onBreakpointChange?.(next);
+                  onBreakpointCommit?.(next);
+                }
+              }}
+            />
+            <g
+              className="opacity-0 transition-opacity group-hover/bp:opacity-100"
+              pointerEvents="none"
+            >
+              <circle cx={xScale(breakpointX)} cy={innerH / 2} r={10} fill="var(--background)" stroke="#7c3aed" />
+              <text
+                x={xScale(breakpointX)}
+                y={innerH / 2}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={12}
+                fill="#7c3aed"
+              >
+                ↔
+              </text>
+            </g>
+          </g>
         )}
       </Group>
     </svg>
