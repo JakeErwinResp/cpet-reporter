@@ -6,7 +6,7 @@ import { SectionShell } from "@/components/section-shell";
 import { BreakpointPanel } from "@/features/analyse/breakpoint-panel";
 import { ScatterChart } from "@/features/analyse/scatter-chart";
 import { SlopePanel } from "@/features/analyse/slope-panel";
-import { analysisRows, extent, series } from "@/lib/analysis";
+import { analysisRows, extent, roundUpTo, series } from "@/lib/analysis";
 import { clampStep, getSection } from "@/lib/sections";
 import { isDemographicsComplete } from "@/lib/ship-reference";
 import { useSessionStore } from "@/store/use-session-store";
@@ -53,7 +53,25 @@ export function AnalysePage() {
   }, [demographics]);
 
   const peakVeData = useMemo(() => extent(seriesData.p3, "y")[1], [seriesData.p3]);
-  const p3yMax = Math.max(peakVeData, mvvPredicted ?? 0);
+
+  // Shared gas scaling: max of VO2/VCO2 (L/min) rounded up to the next 0.5,
+  // used for every VO2/VCO2 axis across all panels.
+  const gasMax = useMemo(() => {
+    const maxima = [
+      extent(seriesData.p2, "x")[1], // VO2 L/min
+      extent(seriesData.p2, "y")[1], // VCO2 L/min
+      extent(seriesData.p3, "x")[1], // VCO2 L/min
+      extent(seriesData.p4, "x")[1], // VO2 L/min
+    ].filter((v) => Number.isFinite(v));
+    if (maxima.length === 0) return 1;
+    return roundUpTo(Math.max(...maxima), 0.5);
+  }, [seriesData]);
+
+  // Panel 3 (VE vs VCO2) is the exception: VE rounded up to the next 20 L/min,
+  // VCO2 axis at 30:1 (xMax = yMax / 30, e.g. 120 L/min -> 4 L/min)
+  const p3yMax = Math.max(20, roundUpTo(Math.max(peakVeData, mvvPredicted ?? 0), 20));
+  const p3xMax = p3yMax / 30;
+  const p1xMax = roundUpTo(gasMax * 100, 10); // work rate at 100:1 (2.0 L/min <-> 200 W)
 
   const ratiosMax = Math.max(
     extent(seriesData.p2ratios, "y")[1],
@@ -105,8 +123,8 @@ export function AnalysePage() {
             pointColor="#dc2626"
             point2Color="#2563eb"
             point2Filled
-            yRatio={100}
-            roundStep={0.5}
+            xMaxOverride={p1xMax}
+            yMaxOverride={gasMax}
             expanded={expandedView}
             onToggleExpand={() => toggle("p1")}
             highlighted={slopeHighlight}
@@ -122,8 +140,8 @@ export function AnalysePage() {
             xLabel="VO₂ (L/min)"
             yLabel="VCO₂ (L/min)"
             pointColor="#2563eb"
-            yRatio={1}
-            roundStep={0.5}
+            xMaxOverride={gasMax}
+            yMaxOverride={gasMax}
             expanded={expandedView}
             onToggleExpand={() => toggle("p2")}
             highlighted={thresholdHighlight}
@@ -138,6 +156,7 @@ export function AnalysePage() {
                   y2Label="VE/VCO₂"
                   pointColor="#dc2626"
                   point2Color="#2563eb"
+                  xMaxOverride={gasMax}
                   yMaxOverride={Math.max(60, ratiosMax)}
                   lines={[]}
                   onLinesChange={() => {}}
@@ -155,6 +174,7 @@ export function AnalysePage() {
                   y2Label="PET_CO₂ (mmHg)"
                   pointColor="#dc2626"
                   point2Color="#2563eb"
+                  xMaxOverride={gasMax}
                   yMaxOverride={Math.max(140, petMax)}
                   lines={[]}
                   onLinesChange={() => {}}
@@ -177,7 +197,7 @@ export function AnalysePage() {
             xLabel="VCO₂ (L/min)"
             yLabel="VE (L/min)"
             pointColor="#16a34a"
-            yRatio={1 / 30}
+            xMaxOverride={p3xMax}
             yMaxOverride={p3yMax}
             expanded={expandedView}
             onToggleExpand={() => toggle("p3")}
@@ -194,7 +214,7 @@ export function AnalysePage() {
             xLabel="VO₂ (L/min)"
             yLabel="HR (bpm)"
             pointColor="#7c3aed"
-            roundStep={0.5}
+            xMaxOverride={gasMax}
             yMaxOverride={220}
             yTicks={[0, 50, 100, 150, 200, 220]}
             expanded={expandedView}

@@ -20,6 +20,7 @@ interface SlopePanelProps {
   point2Filled?: boolean;
   yRatio?: number;
   roundStep?: number;
+  xMaxOverride?: number;
   yMaxOverride?: number;
   yTicks?: number[];
   expanded: boolean;
@@ -140,6 +141,7 @@ export function SlopePanel(props: SlopePanelProps) {
           point2Filled={props.point2Filled}
           yRatio={props.yRatio}
           roundStep={props.roundStep}
+          xMaxOverride={props.xMaxOverride}
           yMaxOverride={props.yMaxOverride}
           yTicks={props.yTicks}
           height={props.height}

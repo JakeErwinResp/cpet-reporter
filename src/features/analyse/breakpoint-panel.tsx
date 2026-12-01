@@ -23,6 +23,7 @@ interface BreakpointPanelProps {
   pointColor: string;
   yRatio?: number;
   roundStep?: number;
+  xMaxOverride?: number;
   yMaxOverride?: number;
   expanded: boolean;
   onToggleExpand: () => void;
@@ -157,6 +158,7 @@ export function BreakpointPanel(props: BreakpointPanelProps) {
             pointColor={props.pointColor}
             yRatio={props.yRatio}
             roundStep={props.roundStep}
+            xMaxOverride={props.xMaxOverride}
             yMaxOverride={props.yMaxOverride}
             lines={activeLines ?? []}
             onLinesChange={(ls) => setDraftLines(ls.length >= 2 ? [ls[0], ls[1]] : null)}

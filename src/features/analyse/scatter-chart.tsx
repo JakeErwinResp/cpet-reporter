@@ -22,6 +22,7 @@ export interface ScatterChartProps {
   /** px-per-Y-unit = yRatio × px-per-X-unit (visual unit ratio between axes) */
   yRatio?: number;
   roundStep?: number;
+  xMaxOverride?: number;
   yMaxOverride?: number;
   yTicks?: number[];
   lines: LineState[];
@@ -94,6 +95,7 @@ function ScatterChartInner(
     point2Filled = true,
     yRatio,
     roundStep,
+    xMaxOverride,
     yMaxOverride,
     yTicks,
     lines,
@@ -125,7 +127,7 @@ function ScatterChartInner(
     const [yMinRaw, yMaxRaw] = extent(allY.length ? allY : [{ x: 0, y: 0 }], "y");
     const step = roundStep ?? 0;
     const xMin = step > 0 ? roundDownTo(xMinRaw, step) : Math.min(0, xMinRaw);
-    const xMax = step > 0 ? roundUpTo(xMaxRaw, step) : xMaxRaw;
+    const xMax = xMaxOverride ?? (step > 0 ? roundUpTo(xMaxRaw, step) : xMaxRaw);
     let yMin = step > 0 ? roundDownTo(Math.min(0, yMinRaw), step) : Math.min(0, yMinRaw);
     let yMax = step > 0 ? roundUpTo(yMaxRaw, step) : yMaxRaw;
     if (yMaxOverride !== undefined) yMax = Math.max(yMaxOverride, yMaxRaw);
@@ -138,7 +140,7 @@ function ScatterChartInner(
     const xScale = scaleLinear({ domain: [xMin, xMax], range: [0, innerW] });
     const yScale = scaleLinear({ domain: [yMin, yMax], range: [innerH, 0] });
     return { xScale, yScale, xDomain: [xMin, xMax] as [number, number], yDomain: [yMin, yMax] as [number, number] };
-  }, [points, points2, roundStep, yMaxOverride, yRatio, innerW, innerH]);
+  }, [points, points2, roundStep, xMaxOverride, yMaxOverride, yRatio, innerW, innerH]);
 
   const toData = (e: ReactPointerEvent<SVGSVGElement>) => {
     const svg = svgRef.current;
