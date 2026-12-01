@@ -46,31 +46,39 @@ export interface AveragingSettings {
   breathWindow: 7 | 9 | 11;
 }
 
-export interface SlopeResult {
+export interface LineState {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+export interface SlopeState {
   id: string;
   label: string;
   xParam: string;
   yParam: string;
-  x1: number;
-  x2: number;
-  slope: number;
-  intercept: number;
+  window: { x1: number; x2: number } | null;
+  auto: { slope: number; intercept: number } | null;
+  manual: LineState | null;
+  dirty: boolean;
 }
 
 export type ThresholdId = "vt1" | "vt2";
 
-export interface ThresholdResult {
+export interface ThresholdState {
   id: ThresholdId;
   label: string;
-  breakpointX: number;
-  breakpointY: number;
-  firstSlopeId: string;
-  secondSlopeId: string;
+  xParam: string;
+  yParam: string;
+  auto: { line1: LineState; line2: LineState; breakpointX: number } | null;
+  manual: { line1: LineState; line2: LineState; breakpointX: number } | null;
+  dirty: boolean;
 }
 
 export interface AnalysisState {
-  slopes: SlopeResult[];
-  thresholds: Partial<Record<ThresholdId, ThresholdResult>>;
+  slopes: Record<string, SlopeState>;
+  thresholds: Partial<Record<ThresholdId, ThresholdState>>;
 }
 
 export interface ReportState {

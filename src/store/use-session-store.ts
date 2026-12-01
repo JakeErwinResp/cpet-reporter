@@ -7,10 +7,10 @@ import type {
   Demographics,
   FileMeta,
   SessionState,
-  SlopeResult,
+  SlopeState,
   StageMapping,
   ThresholdId,
-  ThresholdResult,
+  ThresholdState,
 } from "@/types/cpet";
 import { EMPTY_DEMOGRAPHICS } from "@/types/cpet";
 
@@ -23,8 +23,8 @@ interface SessionActions {
   setStageMapping: (stageMapping: StageMapping) => void;
   setAveraging: (averaging: AveragingSettings) => void;
   setRows: (rows: CpetRow[]) => void;
-  setSlopes: (slopes: SlopeResult[]) => void;
-  setThreshold: (id: ThresholdId, threshold: ThresholdResult) => void;
+  setSlopeState: (id: string, slope: SlopeState) => void;
+  setThresholdState: (id: ThresholdId, threshold: ThresholdState) => void;
   setReportLayout: (layout: string | null) => void;
   setInterpretation: (interpretation: string) => void;
   loadSessionState: (saved: Partial<SessionState>) => void;
@@ -44,7 +44,7 @@ const initialState: SessionState = {
   stageMapping: {},
   averaging: { mode: "none", breathWindow: 9 },
   rows: [],
-  analysis: { slopes: [], thresholds: {} },
+  analysis: { slopes: {}, thresholds: {} },
   report: { layout: null, interpretation: "" },
 };
 
@@ -60,9 +60,11 @@ export const useSessionStore = create<SessionStore>()(
       setStageMapping: (stageMapping) => set({ stageMapping }),
       setAveraging: (averaging) => set({ averaging }),
       setRows: (rows) => set({ rows }),
-      setSlopes: (slopes) =>
-        set((state) => ({ analysis: { ...state.analysis, slopes } })),
-      setThreshold: (id, threshold) =>
+      setSlopeState: (id, slope) =>
+        set((state) => ({
+          analysis: { ...state.analysis, slopes: { ...state.analysis.slopes, [id]: slope } },
+        })),
+      setThresholdState: (id, threshold) =>
         set((state) => ({
           analysis: {
             ...state.analysis,

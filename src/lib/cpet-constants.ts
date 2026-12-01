@@ -18,6 +18,8 @@ export const CANONICAL_COLUMNS = [
   "load",
   "ve_vo2",
   "ve_vco2",
+  "peto2",
+  "petco2",
 ] as const;
 
 export type CanonicalColumn = (typeof CANONICAL_COLUMNS)[number];

@@ -22,6 +22,8 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   load: ["load", "power", "watts", "watt", "wr", "work rate", "workload"],
   ve_vo2: ["ve/vo2", "eqo2", "ventilatory equivalent o2", "ve/vo2 ratio"],
   ve_vco2: ["ve/vco2", "eqco2", "ventilatory equivalent co2", "ve/vco2 ratio"],
+  peto2: ["peto2", "pet o2", "end-tidal o2", "feo2", "peto2 mmhg"],
+  petco2: ["petco2", "pet co2", "end-tidal co2", "feco2", "petco2 mmhg"],
 };
 
 interface AliasEntry {
