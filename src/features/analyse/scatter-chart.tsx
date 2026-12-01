@@ -64,7 +64,10 @@ function pointToSegment(
 
 export function ScatterChart(props: ScatterChartProps) {
   return (
-    <ParentSize>
+    <ParentSize
+      className="w-full"
+      parentSizeStyles={{ height: props.height ?? 300 }}
+    >
       {({ width }) => (
         <ScatterChartInner {...props} width={Math.max(width, 280)} />
       )}

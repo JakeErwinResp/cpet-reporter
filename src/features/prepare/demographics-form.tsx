@@ -66,11 +66,14 @@ export function DemographicsForm() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sex">Sex</Label>
-            <Select value={sex ?? undefined} onValueChange={(v) => setSex(v as Sex)}>
+            <Select value={sex ?? "__none__"} onValueChange={(v) => setSex(v === "__none__" ? null : (v as Sex))}>
               <SelectTrigger id="sex" className="w-full">
                 <SelectValue placeholder="Select sex" />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="__none__" disabled>
+                  Select sex
+                </SelectItem>
                 <SelectItem value="male">Male</SelectItem>
                 <SelectItem value="female">Female</SelectItem>
               </SelectContent>
