@@ -33,17 +33,26 @@ export function SlopePanel(props: SlopePanelProps) {
   const slopeState = useSessionStore((s) => s.analysis.slopes[id]);
   const setSlopeState = useSessionStore((s) => s.setSlopeState);
 
+  const [draft, setDraft] = useState<LineState | null>(null);
+  const [draftWindow, setDraftWindow] = useState<{ x1: number; x2: number } | null>(null);
+
+  const fullRange = useMemo(() => extent(points, "x"), [points]);
+  const activeWindow = draftWindow ?? slopeState?.window ?? null;
+
+  // auto-fit over the points inside the current window
   const auto = useMemo(() => {
     if (points.length < 2) return null;
-    const [xMin, xMax] = extent(points, "x");
-    const fit = fitLine(points);
+    const w = activeWindow ?? { x1: fullRange[0], x2: fullRange[1] };
+    const inWindow = points.filter((p) => p.x >= w.x1 && p.x <= w.x2);
+    if (inWindow.length < 2) return null;
+    const fit = fitLine(inWindow);
     return {
-      window: { x1: xMin, x2: xMax },
-      line: lineFromFit(fit, xMin, xMax),
+      window: w,
+      line: lineFromFit(fit, w.x1, w.x2),
       slope: fit.slope,
       intercept: fit.intercept,
     };
-  }, [points]);
+  }, [points, activeWindow, fullRange]);
 
   // auto-fit on first render; never clobber a dirty (manually adjusted) state
   useEffect(() => {
@@ -63,9 +72,7 @@ export function SlopePanel(props: SlopePanelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slopeState, auto, id]);
 
-  const [draft, setDraft] = useState<LineState | null>(null);
   const activeLine = draft ?? slopeState?.manual ?? (auto ? auto.line : null);
-  const window = slopeState?.window ?? auto?.window ?? null;
 
   const commit = (line: LineState) => {
     setDraft(null);
@@ -73,11 +80,26 @@ export function SlopePanel(props: SlopePanelProps) {
     setSlopeState(id, { ...slopeState, manual: line, dirty: true });
   };
 
+  const commitWindow = (w: { x1: number; x2: number }) => {
+    setDraftWindow(null);
+    if (!slopeState) return;
+    const inWindow = points.filter((p) => p.x >= w.x1 && p.x <= w.x2);
+    const fit = inWindow.length >= 2 ? fitLine(inWindow) : null;
+    setSlopeState(id, {
+      ...slopeState,
+      window: w,
+      auto: fit ? { slope: fit.slope, intercept: fit.intercept } : slopeState.auto,
+      // a manually adjusted line stays; otherwise the active line follows the new auto-fit
+    });
+  };
+
   const rerunAuto = () => {
     if (!auto || !slopeState) return;
     setDraft(null);
+    setDraftWindow(null);
     setSlopeState(id, {
       ...slopeState,
+      window: auto.window,
       auto: { slope: auto.slope, intercept: auto.intercept },
       manual: null,
       dirty: false,
@@ -121,7 +143,9 @@ export function SlopePanel(props: SlopePanelProps) {
           yMaxOverride={props.yMaxOverride}
           yTicks={props.yTicks}
           height={props.height}
-          window={window}
+          window={activeWindow ?? (auto ? auto.window : null)}
+          onWindowChange={(w) => setDraftWindow(w)}
+          onWindowCommit={commitWindow}
           lines={activeLine ? [activeLine] : []}
           onLinesChange={(ls) => setDraft(ls[0] ?? null)}
           onLinesCommit={(ls) => {

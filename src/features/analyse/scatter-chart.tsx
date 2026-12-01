@@ -31,6 +31,8 @@ export interface ScatterChartProps {
   onBreakpointChange?: (x: number | null) => void;
   onBreakpointCommit?: (x: number | null) => void;
   window?: { x1: number; x2: number } | null;
+  onWindowChange?: (w: { x1: number; x2: number }) => void;
+  onWindowCommit?: (w: { x1: number; x2: number }) => void;
   height?: number;
   lineColor?: string;
 }
@@ -41,7 +43,10 @@ const HIT_RADIUS = 10;
 type DragTarget =
   | { kind: "endpoint"; lineIndex: number; end: 0 | 1 }
   | { kind: "body"; lineIndex: number; lastY: number }
-  | { kind: "breakpoint" };
+  | { kind: "breakpoint" }
+  | { kind: "win-edge"; edge: 0 | 1 }
+  | { kind: "win-move"; lastX: number }
+  | { kind: "brush"; anchorX: number };
 
 const dist = (x1: number, y1: number, x2: number, y2: number) =>
   Math.hypot(x1 - x2, y1 - y2);
@@ -97,10 +102,14 @@ function ScatterChartInner(
     breakpointX,
     onBreakpointChange,
     onBreakpointCommit,
-    window,
+    window: windowProp,
+    onWindowChange,
+    onWindowCommit,
     height = 300,
     lineColor = "#dc2626",
   } = props;
+
+  const editableWindow = windowProp != null && onWindowChange != null;
 
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<DragTarget | null>(null);
@@ -149,7 +158,7 @@ function ScatterChartInner(
     const svg = svgRef.current;
     if (!svg) return;
     svg.setPointerCapture(e.pointerId);
-    const { y, px, py } = toData(e);
+    const { x, y, px, py } = toData(e);
     // endpoints first
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
@@ -183,7 +192,31 @@ function ScatterChartInner(
       if (Math.abs(px - xScale(breakpointX)) <= HIT_RADIUS) {
         dragRef.current = { kind: "breakpoint" };
         rerender();
+        return;
       }
+    }
+    // editable fit window: edges, body move, otherwise start a new brush
+    if (editableWindow && windowProp && onWindowChange) {
+      const w1 = xScale(windowProp.x1);
+      const w2 = xScale(windowProp.x2);
+      if (Math.abs(px - w1) <= HIT_RADIUS) {
+        dragRef.current = { kind: "win-edge", edge: 0 };
+        rerender();
+        return;
+      }
+      if (Math.abs(px - w2) <= HIT_RADIUS) {
+        dragRef.current = { kind: "win-edge", edge: 1 };
+        rerender();
+        return;
+      }
+      if (px > w1 && px < w2) {
+        dragRef.current = { kind: "win-move", lastX: x };
+        rerender();
+        return;
+      }
+      dragRef.current = { kind: "brush", anchorX: x };
+      onWindowChange({ x1: x, x2: x });
+      rerender();
     }
   };
 
@@ -206,12 +239,34 @@ function ScatterChartInner(
       onLinesChange(next);
     } else if (drag.kind === "breakpoint") {
       onBreakpointChange?.(x);
+    } else if (drag.kind === "win-edge" && windowProp && onWindowChange) {
+      const gap = (xDomain[1] - xDomain[0]) * 0.01;
+      const w = { ...windowProp };
+      if (drag.edge === 0) w.x1 = Math.min(Math.max(x, xDomain[0]), w.x2 - gap);
+      else w.x2 = Math.max(Math.min(x, xDomain[1]), w.x1 + gap);
+      onWindowChange(w);
+    } else if (drag.kind === "win-move" && windowProp && onWindowChange) {
+      const range = windowProp.x2 - windowProp.x1;
+      let x1 = windowProp.x1 + (x - drag.lastX);
+      x1 = Math.min(Math.max(x1, xDomain[0]), xDomain[1] - range);
+      onWindowChange({ x1, x2: x1 + range });
+      drag.lastX = x;
+    } else if (drag.kind === "brush" && onWindowChange) {
+      const x1 = Math.min(drag.anchorX, x);
+      const x2 = Math.max(drag.anchorX, x);
+      onWindowChange({
+        x1: Math.max(x1, xDomain[0]),
+        x2: Math.min(x2, xDomain[1]),
+      });
     }
   };
 
   const handlePointerUp = () => {
-    if (dragRef.current?.kind === "breakpoint") onBreakpointCommit?.(breakpointX ?? null);
-    else if (dragRef.current) onLinesCommit(lines);
+    const drag = dragRef.current;
+    if (drag?.kind === "breakpoint") onBreakpointCommit?.(breakpointX ?? null);
+    else if (drag && (drag.kind === "win-edge" || drag.kind === "win-move" || drag.kind === "brush"))
+      onWindowCommit?.(windowProp ?? { x1: 0, x2: 0 });
+    else if (drag) onLinesCommit(lines);
     dragRef.current = null;
     rerender();
   };
@@ -281,11 +336,63 @@ function ScatterChartInner(
             tickLabelProps={{ fill: point2Color, fontSize: 10 }}
           />
         )}
-        {window && (
+        {editableWindow && windowProp && (
+          <>
+            {/* brush overlay: click-drag on empty plot starts a new selection */}
+            <rect
+              x={0}
+              y={0}
+              width={innerW}
+              height={innerH}
+              fill="transparent"
+              style={{ cursor: "crosshair" }}
+            />
+            <rect
+              x={xScale(windowProp.x1)}
+              y={0}
+              width={Math.max(xScale(windowProp.x2) - xScale(windowProp.x1), 0)}
+              height={innerH}
+              fill="#14b8a6"
+              fillOpacity={0.15}
+              stroke="#14b8a6"
+              strokeOpacity={0.8}
+              strokeWidth={2}
+              pointerEvents="none"
+            />
+            {[windowProp.x1, windowProp.x2].map((wx, edge) => (
+              <g key={edge} pointerEvents="none">
+                <line
+                  x1={xScale(wx)}
+                  x2={xScale(wx)}
+                  y1={0}
+                  y2={innerH}
+                  stroke="#14b8a6"
+                  strokeWidth={2}
+                  strokeOpacity={0.8}
+                />
+                <g transform={`translate(${xScale(wx)}, ${innerH / 2})`}>
+                  <rect
+                    x={-4.5}
+                    y={-10}
+                    width={9}
+                    height={20}
+                    rx={2}
+                    fill="#f2f2f2"
+                    stroke="#999999"
+                    strokeWidth={1}
+                  />
+                  <line x1={-1.5} y1={-6} x2={-1.5} y2={6} stroke="#999999" strokeWidth={1} />
+                  <line x1={1.5} y1={-6} x2={1.5} y2={6} stroke="#999999" strokeWidth={1} />
+                </g>
+              </g>
+            ))}
+          </>
+        )}
+        {!editableWindow && windowProp && (
           <>
             <line
-              x1={xScale(window.x1)}
-              x2={xScale(window.x1)}
+              x1={xScale(windowProp.x1)}
+              x2={xScale(windowProp.x1)}
               y1={0}
               y2={innerH}
               stroke="var(--muted-foreground)"
@@ -293,8 +400,8 @@ function ScatterChartInner(
               strokeOpacity={0.7}
             />
             <line
-              x1={xScale(window.x2)}
-              x2={xScale(window.x2)}
+              x1={xScale(windowProp.x2)}
+              x2={xScale(windowProp.x2)}
               y1={0}
               y2={innerH}
               stroke="var(--muted-foreground)"
