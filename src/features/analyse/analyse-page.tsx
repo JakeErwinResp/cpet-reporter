@@ -11,6 +11,12 @@ import { clampStep, getSection } from "@/lib/sections";
 import { isDemographicsComplete } from "@/lib/ship-reference";
 import { useSessionStore } from "@/store/use-session-store";
 
+type PanelId = "p1" | "p2" | "p3" | "p4";
+
+const GRID_HEIGHT = 420;
+const OVERLAY_HEIGHT = 520;
+const STACK_HEIGHT = 240;
+
 export function AnalysePage() {
   const [searchParams] = useSearchParams();
   const section = getSection("/analyse");
@@ -18,7 +24,7 @@ export function AnalysePage() {
 
   const rows = useSessionStore((s) => s.rows);
   const demographics = useSessionStore((s) => s.demographics);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<PanelId | null>(null);
 
   const data = useMemo(() => analysisRows(rows), [rows]);
 
@@ -78,10 +84,136 @@ export function AnalysePage() {
     );
   }
 
-  const toggle = (id: string) => setExpanded((cur) => (cur === id ? null : id));
+  const toggle = (id: PanelId) => setExpanded((cur) => (cur === id ? null : id));
 
   const slopeHighlight = step === 1;
   const thresholdHighlight = step === 2;
+
+  const renderPanel = (id: PanelId, expandedView: boolean) => {
+    const height = expandedView ? OVERLAY_HEIGHT : GRID_HEIGHT;
+    switch (id) {
+      case "p1":
+        return (
+          <SlopePanel
+            id="vo2-w"
+            title="Panel 1 · Work efficiency (VO₂–W slope)"
+            points={seriesData.p1}
+            points2={seriesData.p1b}
+            xLabel="Work rate (W)"
+            yLabel="VO₂ (L/min)"
+            y2Label="VCO₂ (L/min)"
+            pointColor="#dc2626"
+            point2Color="#2563eb"
+            point2Filled
+            yRatio={100}
+            roundStep={0.5}
+            expanded={expandedView}
+            onToggleExpand={() => toggle("p1")}
+            highlighted={slopeHighlight}
+            height={height}
+          />
+        );
+      case "p2":
+        return (
+          <BreakpointPanel
+            id="vt1"
+            title="Panel 2 · VT1 (V-slope: VCO₂ vs VO₂)"
+            points={seriesData.p2}
+            xLabel="VO₂ (L/min)"
+            yLabel="VCO₂ (L/min)"
+            pointColor="#2563eb"
+            yRatio={1}
+            roundStep={0.5}
+            expanded={expandedView}
+            onToggleExpand={() => toggle("p2")}
+            highlighted={thresholdHighlight}
+            height={expandedView ? 420 : GRID_HEIGHT}
+            expandedContent={(bp, setBp) => (
+              <div className="grid gap-4">
+                <ScatterChart
+                  points={seriesData.p2ratios}
+                  points2={seriesData.p2ratios2}
+                  xLabel="VO₂ (L/min)"
+                  yLabel="VE/VO₂"
+                  y2Label="VE/VCO₂"
+                  pointColor="#dc2626"
+                  point2Color="#2563eb"
+                  yMaxOverride={Math.max(60, ratiosMax)}
+                  lines={[]}
+                  onLinesChange={() => {}}
+                  onLinesCommit={() => {}}
+                  breakpointX={bp}
+                  onBreakpointChange={setBp}
+                  onBreakpointCommit={setBp}
+                  height={STACK_HEIGHT}
+                />
+                <ScatterChart
+                  points={seriesData.p2pet}
+                  points2={seriesData.p2pet2}
+                  xLabel="VO₂ (L/min)"
+                  yLabel="PET_O₂ (mmHg)"
+                  y2Label="PET_CO₂ (mmHg)"
+                  pointColor="#dc2626"
+                  point2Color="#2563eb"
+                  yMaxOverride={Math.max(140, petMax)}
+                  lines={[]}
+                  onLinesChange={() => {}}
+                  onLinesCommit={() => {}}
+                  breakpointX={bp}
+                  onBreakpointChange={setBp}
+                  onBreakpointCommit={setBp}
+                  height={STACK_HEIGHT}
+                />
+              </div>
+            )}
+          />
+        );
+      case "p3":
+        return (
+          <BreakpointPanel
+            id="vt2"
+            title="Panel 3 · VT2 (VE vs VCO₂)"
+            points={seriesData.p3}
+            xLabel="VCO₂ (L/min)"
+            yLabel="VE (L/min)"
+            pointColor="#16a34a"
+            yRatio={1 / 30}
+            yMaxOverride={p3yMax}
+            expanded={expandedView}
+            onToggleExpand={() => toggle("p3")}
+            highlighted={thresholdHighlight}
+            height={height}
+          />
+        );
+      case "p4":
+        return (
+          <SlopePanel
+            id="hr-vo2"
+            title="Panel 4 · Chronotropic index (HR–VO₂ slope)"
+            points={seriesData.p4}
+            xLabel="VO₂ (L/min)"
+            yLabel="HR (bpm)"
+            pointColor="#7c3aed"
+            roundStep={0.5}
+            yMaxOverride={220}
+            yTicks={[0, 50, 100, 150, 200, 220]}
+            expanded={expandedView}
+            onToggleExpand={() => toggle("p4")}
+            highlighted={slopeHighlight}
+            height={height}
+          />
+        );
+    }
+  };
+
+  const panelTitles: Record<PanelId, string> = {
+    p1: "Panel 1 · Work efficiency",
+    p2: "Panel 2 · VT1",
+    p3: "Panel 3 · VT2",
+    p4: "Panel 4 · Chronotropic index",
+  };
+
+  const gridOrder: PanelId[] = ["p1", "p2", "p3", "p4"];
 
   return (
     <SectionShell
@@ -93,102 +225,37 @@ export function AnalysePage() {
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
-        <SlopePanel
-          id="vo2-w"
-          title="Panel 1 · Work efficiency (VO₂–W slope)"
-          points={seriesData.p1}
-          points2={seriesData.p1b}
-          xLabel="Work rate (W)"
-          yLabel="VO₂ (L/min)"
-          y2Label="VCO₂ (L/min)"
-          pointColor="#dc2626"
-          point2Color="#2563eb"
-          point2Filled
-          yRatio={100}
-          roundStep={0.5}
-          expanded={expanded === "p1"}
-          onToggleExpand={() => toggle("p1")}
-          highlighted={slopeHighlight}
-        />
-        <BreakpointPanel
-          id="vt1"
-          title="Panel 2 · VT1 (V-slope: VCO₂ vs VO₂)"
-          points={seriesData.p2}
-          xLabel="VO₂ (L/min)"
-          yLabel="VCO₂ (L/min)"
-          pointColor="#2563eb"
-          yRatio={1}
-          roundStep={0.5}
-          expanded={expanded === "p2"}
-          onToggleExpand={() => toggle("p2")}
-          highlighted={thresholdHighlight}
-          expandedContent={(bp, setBp) => (
-            <div className="grid gap-4 lg:grid-cols-1">
-              <ScatterChart
-                points={seriesData.p2ratios}
-                points2={seriesData.p2ratios2}
-                xLabel="VO₂ (L/min)"
-                yLabel="VE/VO₂"
-                y2Label="VE/VCO₂"
-                pointColor="#dc2626"
-                point2Color="#2563eb"
-                yMaxOverride={Math.max(60, ratiosMax)}
-                lines={[]}
-                onLinesChange={() => {}}
-                onLinesCommit={() => {}}
-                breakpointX={bp}
-                onBreakpointChange={setBp}
-                onBreakpointCommit={setBp}
-                height={220}
-              />
-              <ScatterChart
-                points={seriesData.p2pet}
-                points2={seriesData.p2pet2}
-                xLabel="VO₂ (L/min)"
-                yLabel="PET_O₂ (mmHg)"
-                y2Label="PET_CO₂ (mmHg)"
-                pointColor="#dc2626"
-                point2Color="#2563eb"
-                yMaxOverride={Math.max(140, petMax)}
-                lines={[]}
-                onLinesChange={() => {}}
-                onLinesCommit={() => {}}
-                breakpointX={bp}
-                onBreakpointChange={setBp}
-                onBreakpointCommit={setBp}
-                height={220}
-              />
-            </div>
-          )}
-        />
-        <BreakpointPanel
-          id="vt2"
-          title="Panel 3 · VT2 (VE vs VCO₂)"
-          points={seriesData.p3}
-          xLabel="VCO₂ (L/min)"
-          yLabel="VE (L/min)"
-          pointColor="#16a34a"
-          yRatio={1 / 30}
-          yMaxOverride={p3yMax}
-          expanded={expanded === "p3"}
-          onToggleExpand={() => toggle("p3")}
-          highlighted={thresholdHighlight}
-        />
-        <SlopePanel
-          id="hr-vo2"
-          title="Panel 4 · Chronotropic index (HR–VO₂ slope)"
-          points={seriesData.p4}
-          xLabel="VO₂ (L/min)"
-          yLabel="HR (bpm)"
-          pointColor="#7c3aed"
-          roundStep={0.5}
-          yMaxOverride={220}
-          yTicks={[0, 50, 100, 150, 200, 220]}
-          expanded={expanded === "p4"}
-          onToggleExpand={() => toggle("p4")}
-          highlighted={slopeHighlight}
-        />
+        {gridOrder.map((id) =>
+          expanded === id ? (
+            <Card key={id} className="flex items-center justify-center border-dashed">
+              <CardContent className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
+                <span>{panelTitles[id]} is expanded</span>
+                <Button variant="outline" size="sm" onClick={() => setExpanded(null)}>
+                  Collapse
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div key={id}>{renderPanel(id, false)}</div>
+          ),
+        )}
       </div>
+      {expanded && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/50 p-4 md:p-8"
+          onClick={() => setExpanded(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={panelTitles[expanded]}
+        >
+          <div
+            className="w-full max-w-5xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {renderPanel(expanded, true)}
+          </div>
+        </div>
+      )}
     </SectionShell>
   );
 }

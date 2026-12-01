@@ -25,6 +25,7 @@ interface SlopePanelProps {
   expanded: boolean;
   onToggleExpand: () => void;
   highlighted?: boolean;
+  height?: number;
 }
 
 export function SlopePanel(props: SlopePanelProps) {
@@ -119,6 +120,7 @@ export function SlopePanel(props: SlopePanelProps) {
           roundStep={props.roundStep}
           yMaxOverride={props.yMaxOverride}
           yTicks={props.yTicks}
+          height={props.height}
           window={window}
           lines={activeLine ? [activeLine] : []}
           onLinesChange={(ls) => setDraft(ls[0] ?? null)}

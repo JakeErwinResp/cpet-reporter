@@ -27,7 +27,6 @@ export function ChartPanel({
     <Card
       className={cn(
         "transition-shadow",
-        expanded && "md:col-span-2 md:row-span-2",
         highlighted && "ring-2 ring-primary/60",
         className,
       )}

@@ -27,6 +27,7 @@ interface BreakpointPanelProps {
   expanded: boolean;
   onToggleExpand: () => void;
   highlighted?: boolean;
+  height?: number;
   /** extra charts rendered when expanded (e.g. Panel 2's 1×3 stack) */
   expandedContent?: (breakpointX: number | null, setBreakpointX: (x: number | null) => void) => ReactNode;
   onBreakpointCommitExtra?: (x: number | null) => void;
@@ -163,6 +164,7 @@ export function BreakpointPanel(props: BreakpointPanelProps) {
             breakpointX={activeBp}
             onBreakpointChange={(x) => setDraftBp(x)}
             onBreakpointCommit={commitBp}
+            height={props.height}
           />
           {props.expanded && props.expandedContent?.(activeBp, (x) => { setDraftBp(x); commitBp(x); })}
         </>
