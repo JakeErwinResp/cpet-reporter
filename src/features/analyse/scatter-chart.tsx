@@ -347,28 +347,54 @@ function ScatterChartInner(
               fill="transparent"
               style={{ cursor: "crosshair" }}
             />
-            <rect
-              x={xScale(windowProp.x1)}
-              y={0}
-              width={Math.max(xScale(windowProp.x2) - xScale(windowProp.x1), 0)}
-              height={innerH}
-              fill="#14b8a6"
-              fillOpacity={0.15}
-              stroke="#14b8a6"
-              strokeOpacity={0.8}
-              strokeWidth={2}
-              pointerEvents="none"
-            />
+            {/* selection: pale emerald, move cursor, all-arrow badge on hover */}
+            <g className="group/sel">
+              <rect
+                x={xScale(windowProp.x1)}
+                y={0}
+                width={Math.max(xScale(windowProp.x2) - xScale(windowProp.x1), 0)}
+                height={innerH}
+                fill="#a7f3d0"
+                fillOpacity={0.5}
+                stroke="#10b981"
+                strokeOpacity={0.8}
+                strokeWidth={2}
+                style={{ cursor: "move" }}
+              />
+              <g
+                className="opacity-0 transition-opacity group-hover/sel:opacity-100"
+                pointerEvents="none"
+              >
+                <circle
+                  cx={(xScale(windowProp.x1) + xScale(windowProp.x2)) / 2}
+                  cy={innerH / 2}
+                  r={10}
+                  fill="var(--background)"
+                  stroke="#10b981"
+                />
+                <text
+                  x={(xScale(windowProp.x1) + xScale(windowProp.x2)) / 2}
+                  y={innerH / 2}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={12}
+                  fill="#10b981"
+                >
+                  ✥
+                </text>
+              </g>
+            </g>
             {[windowProp.x1, windowProp.x2].map((wx, edge) => (
-              <g key={edge} pointerEvents="none">
+              <g key={edge} className="group/grip">
                 <line
                   x1={xScale(wx)}
                   x2={xScale(wx)}
                   y1={0}
                   y2={innerH}
-                  stroke="#14b8a6"
+                  stroke="#10b981"
                   strokeWidth={2}
                   strokeOpacity={0.8}
+                  pointerEvents="none"
                 />
                 <g transform={`translate(${xScale(wx)}, ${innerH / 2})`}>
                   <rect
@@ -380,9 +406,26 @@ function ScatterChartInner(
                     fill="#f2f2f2"
                     stroke="#999999"
                     strokeWidth={1}
+                    style={{ cursor: "ew-resize", outline: "none" }}
                   />
-                  <line x1={-1.5} y1={-6} x2={-1.5} y2={6} stroke="#999999" strokeWidth={1} />
-                  <line x1={1.5} y1={-6} x2={1.5} y2={6} stroke="#999999" strokeWidth={1} />
+                  <line x1={-1.5} y1={-6} x2={-1.5} y2={6} stroke="#999999" strokeWidth={1} pointerEvents="none" />
+                  <line x1={1.5} y1={-6} x2={1.5} y2={6} stroke="#999999" strokeWidth={1} pointerEvents="none" />
+                  <g
+                    className="opacity-0 transition-opacity group-hover/grip:opacity-100"
+                    pointerEvents="none"
+                  >
+                    <circle cx={0} cy={-24} r={10} fill="var(--background)" stroke="#10b981" />
+                    <text
+                      x={0}
+                      y={-24}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize={12}
+                      fill="#10b981"
+                    >
+                      ↔
+                    </text>
+                  </g>
                 </g>
               </g>
             ))}
