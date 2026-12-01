@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,14 +20,24 @@ import {
 } from "@/components/ui/table";
 import { CANONICAL_COLUMNS } from "@/lib/cpet-constants";
 import { CALC_OPTIONS, mappingCompleteness, suggestColumnMapping } from "@/lib/column-mapping";
+import { detectGasUnit } from "@/lib/cpet-transform";
 import { useSessionStore } from "@/store/use-session-store";
+import type { GasUnit } from "@/types/cpet";
 
 const NONE = "__none__";
 
 export function ColumnMappingStep() {
   const rawHeaders = useSessionStore((s) => s.rawHeaders);
+  const rawRows = useSessionStore((s) => s.rawRows);
   const columnMapping = useSessionStore((s) => s.columnMapping);
+  const gasUnit = useSessionStore((s) => s.gasUnit);
   const setColumnMapping = useSessionStore((s) => s.setColumnMapping);
+  const setGasUnit = useSessionStore((s) => s.setGasUnit);
+
+  const detected = useMemo(
+    () => detectGasUnit(rawRows, columnMapping),
+    [rawRows, columnMapping],
+  );
 
   if (rawHeaders.length === 0) {
     return (
@@ -64,7 +75,7 @@ export function ColumnMappingStep() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div>
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             size="sm"
@@ -72,6 +83,24 @@ export function ColumnMappingStep() {
           >
             Re-run fuzzy auto-map
           </Button>
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-muted-foreground">
+              Gas unit detected: <Badge variant="secondary">{detected}</Badge>
+            </span>
+            <Select
+              value={gasUnit}
+              onValueChange={(v) => setGasUnit(v as GasUnit)}
+            >
+              <SelectTrigger className="w-36" aria-label="Gas unit override">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">auto-detect</SelectItem>
+                <SelectItem value="ml/min">ml/min</SelectItem>
+                <SelectItem value="L/min">L/min</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <Table>
           <TableHeader>

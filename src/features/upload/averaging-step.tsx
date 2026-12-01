@@ -27,6 +27,7 @@ export function AveragingStep() {
   const navigate = useNavigate();
   const rawRows = useSessionStore((s) => s.rawRows);
   const columnMapping = useSessionStore((s) => s.columnMapping);
+  const gasUnit = useSessionStore((s) => s.gasUnit);
   const stageColumn = useSessionStore((s) => s.stageColumn);
   const stageMapping = useSessionStore((s) => s.stageMapping);
   const averaging = useSessionStore((s) => s.averaging);
@@ -39,9 +40,9 @@ export function AveragingStep() {
 
   const preview = useMemo(() => {
     if (rawRows.length === 0 || missingRequired) return null;
-    const rows = buildCpetRows(rawRows, columnMapping, stageColumn, stageMapping, averaging);
+    const rows = buildCpetRows(rawRows, columnMapping, stageColumn, stageMapping, averaging, gasUnit);
     return { total: rows.length, stages: stageCounts(rows) };
-  }, [rawRows, columnMapping, stageColumn, stageMapping, averaging, missingRequired]);
+  }, [rawRows, columnMapping, gasUnit, stageColumn, stageMapping, averaging, missingRequired]);
 
   if (rawRows.length === 0) {
     return (
@@ -69,7 +70,7 @@ export function AveragingStep() {
       setError("Map at least the time and load columns before analysis.");
       return;
     }
-    const rows = buildCpetRows(rawRows, columnMapping, stageColumn, stageMapping, averaging);
+    const rows = buildCpetRows(rawRows, columnMapping, stageColumn, stageMapping, averaging, gasUnit);
     setRows(rows);
     navigate("/analyse?step=1");
   };

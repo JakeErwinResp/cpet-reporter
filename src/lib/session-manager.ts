@@ -10,6 +10,7 @@ const STATE_KEYS = [
   "rawHeaders",
   "rawRows",
   "columnMapping",
+  "gasUnit",
   "stageColumn",
   "stageMapping",
   "averaging",

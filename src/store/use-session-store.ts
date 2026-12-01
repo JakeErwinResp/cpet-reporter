@@ -6,6 +6,7 @@ import type {
   CpetRow,
   Demographics,
   FileMeta,
+  GasUnit,
   SessionState,
   SlopeState,
   StageMapping,
@@ -19,6 +20,7 @@ interface SessionActions {
   setFileMeta: (fileMeta: FileMeta | null) => void;
   setRawData: (rawHeaders: string[], rawRows: Record<string, unknown>[]) => void;
   setColumnMapping: (columnMapping: ColumnMapping) => void;
+  setGasUnit: (gasUnit: GasUnit) => void;
   setStageColumn: (stageColumn: string | null) => void;
   setStageMapping: (stageMapping: StageMapping) => void;
   setAveraging: (averaging: AveragingSettings) => void;
@@ -40,6 +42,7 @@ const initialState: SessionState = {
   rawHeaders: [],
   rawRows: [],
   columnMapping: {},
+  gasUnit: "auto",
   stageColumn: null,
   stageMapping: {},
   averaging: { mode: "none", breathWindow: 9 },
@@ -56,6 +59,7 @@ export const useSessionStore = create<SessionStore>()(
       setFileMeta: (fileMeta) => set({ fileMeta }),
       setRawData: (rawHeaders, rawRows) => set({ rawHeaders, rawRows }),
       setColumnMapping: (columnMapping) => set({ columnMapping }),
+      setGasUnit: (gasUnit) => set({ gasUnit }),
       setStageColumn: (stageColumn) => set({ stageColumn }),
       setStageMapping: (stageMapping) => set({ stageMapping }),
       setAveraging: (averaging) => set({ averaging }),

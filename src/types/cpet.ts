@@ -39,6 +39,8 @@ export type ColumnMapping = Record<string, string>;
 
 export type StageMapping = Record<string, number>;
 
+export type GasUnit = "auto" | "ml/min" | "L/min";
+
 export type AveragingMode = "none" | "10s" | "20s" | "30s" | "breath";
 
 export interface AveragingSettings {
@@ -93,6 +95,7 @@ export interface SessionState {
   rawHeaders: string[];
   rawRows: Record<string, unknown>[];
   columnMapping: ColumnMapping;
+  gasUnit: GasUnit;
   stageColumn: string | null;
   stageMapping: StageMapping;
   averaging: AveragingSettings;

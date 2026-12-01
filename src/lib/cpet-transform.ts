@@ -4,6 +4,7 @@ import type {
   AveragingSettings,
   ColumnMapping,
   CpetRow,
+  GasUnit,
   StageMapping,
 } from "@/types/cpet";
 
@@ -22,22 +23,67 @@ export function toNumber(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * Heuristic gas-unit detection: peak VO2/VCO2 in ml/min is always well above
+ * 10 (rest ~250-350 ml/min), while in L/min it is always below ~10.
+ * Returns "L/min" when the largest mapped gas value is below 10.
+ */
+export function detectGasUnit(
+  rawRows: Record<string, unknown>[],
+  columnMapping: ColumnMapping,
+): "ml/min" | "L/min" {
+  const gasKeys = (["vo2", "vco2"] as const).filter((k) => columnMapping[k]);
+  let max = 0;
+  for (const raw of rawRows) {
+    for (const key of gasKeys) {
+      const v = toNumber(raw[columnMapping[key]]);
+      if (v !== null && v > max) max = v;
+    }
+  }
+  if (gasKeys.length === 0 || max === 0) return "ml/min";
+  return max < 10 ? "L/min" : "ml/min";
+}
+
+export function resolveGasUnit(
+  gasUnit: GasUnit,
+  rawRows: Record<string, unknown>[],
+  columnMapping: ColumnMapping,
+): "ml/min" | "L/min" {
+  return gasUnit === "auto" ? detectGasUnit(rawRows, columnMapping) : gasUnit;
+}
+
+/** VE is stored in L/min; if raw values look like ml/min (max > 500), scale down. */
+function veScale(rawRows: Record<string, unknown>[], columnMapping: ColumnMapping): number {
+  const source = columnMapping.ve;
+  if (!source) return 1;
+  let max = 0;
+  for (const raw of rawRows) {
+    const v = toNumber(raw[source]);
+    if (v !== null && v > max) max = v;
+  }
+  return max > 500 ? 0.001 : 1;
+}
+
 /** Map raw rows onto canonical columns using the column mapping. */
 export function normalizeRows(
   rawRows: Record<string, unknown>[],
   columnMapping: ColumnMapping,
+  gasUnit: GasUnit = "auto",
 ): CpetRow[] {
+  const unit = resolveGasUnit(gasUnit, rawRows, columnMapping);
+  const gasScale = unit === "L/min" ? 1000 : 1; // canonical: ml/min
+  const veDiv = veScale(rawRows, columnMapping); // canonical: L/min
   return rawRows.map((raw) => {
     const row: CpetRow = { time: 0, stage: null };
     for (const canonical of CANONICAL_COLUMNS) {
       const source = columnMapping[canonical];
       if (!source || source.startsWith("calc:")) continue;
-      const value = toNumber(raw[source]);
-      if (canonical === "time") {
-        if (value !== null) row.time = value;
-      } else if (value !== null) {
-        row[canonical] = value;
-      }
+      let value = toNumber(raw[source]);
+      if (value === null) continue;
+      if (canonical === "vo2" || canonical === "vco2") value *= gasScale;
+      else if (canonical === "ve") value *= veDiv;
+      if (canonical === "time") row.time = value;
+      else row[canonical] = value;
     }
     // calculated columns
     for (const canonical of CANONICAL_COLUMNS) {
@@ -168,8 +214,9 @@ export function buildCpetRows(
   stageColumn: string | null,
   stageMapping: StageMapping,
   averaging: AveragingSettings,
+  gasUnit: GasUnit = "auto",
 ): CpetRow[] {
-  const normalized = normalizeRows(rawRows, columnMapping);
+  const normalized = normalizeRows(rawRows, columnMapping, gasUnit);
   const staged = applyStageMapping(rawRows, stageColumn, stageMapping, normalized);
   return averageRows(staged, averaging);
 }
