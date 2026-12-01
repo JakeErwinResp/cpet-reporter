@@ -377,7 +377,7 @@ function ScatterChartInner(
                   fill="transparent"
                   stroke={lineColor}
                   strokeWidth={dragRef.current?.kind === "endpoint" && dragRef.current.lineIndex === i && dragRef.current.end === end ? 2 : 0}
-                  style={{ cursor: "move" }}
+                  style={{ cursor: "move", outline: "none" }}
                   tabIndex={0}
                   role="slider"
                   aria-label={`line ${i + 1} endpoint ${end + 1}`}
@@ -414,7 +414,7 @@ function ScatterChartInner(
               aria-valuemin={xDomain[0]}
               aria-valuemax={xDomain[1]}
               aria-valuenow={breakpointX}
-              style={{ cursor: "ew-resize" }}
+              style={{ cursor: "ew-resize", outline: "none" }}
               onKeyDown={(e) => {
                 const step = (xDomain[1] - xDomain[0]) / 200;
                 if (e.key === "ArrowLeft" || e.key === "ArrowRight") {

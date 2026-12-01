@@ -77,8 +77,12 @@ export function vSlope(points: Point[], minSegment = 3): VSlopeResult | null {
   const x1 = pts[0].x;
   const x2 = pts[pts.length - 1].x;
   const splitX = pts[best.k].x;
-  const line1 = lineFromFit(best.left, x1, splitX);
-  const line2 = lineFromFit(best.right, splitX, x2);
+  // Extend both fitted lines across the full x-domain (lower slope beyond its
+  // final point, upper slope beyond its first point) so the intersection is
+  // always visible. Slopes/intercepts — and therefore the breakpoint — are
+  // unaffected by the endpoints.
+  const line1 = lineFromFit(best.left, x1, x2);
+  const line2 = lineFromFit(best.right, x1, x2);
   const ix = intersectionX(line1, line2);
   const breakpointX = ix !== null ? Math.min(Math.max(ix, x1), x2) : splitX;
   return { line1, line2, breakpointX };
